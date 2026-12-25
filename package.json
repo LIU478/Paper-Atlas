@@ -1,0 +1,22 @@
+{
+  "name": "paper-atlas-reader",
+  "version": "0.1.0",
+  "private": true,
+  "description": "桌面端论文阅读与分析工作台",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "PAPER_ATLAS_DEVTOOLS=1 electron .",
+    "self-check": "node scripts/self_check.js",
+    "test": "node --test scripts/tests/unit_database.test.js scripts/tests/unit_agent_runner.test.js",
+    "test:e2e": "node scripts/tests/smoke_e2e.mjs",
+    "check": "npm run self-check && npm test && npm run test:e2e"
+  },
+  "dependencies": {
+    "electron": "^40.0.0",
+    "pdfjs-dist": "^5.4.54"
+  },
+  "optionalDependencies": {
+    "better-sqlite3": "^11.8.1"
+  }
+}

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:" />
+  <title>Paper Atlas</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">PA</div>
+      <div><b>Paper Atlas</b><span>论文阅读工作台</span></div>
+    </div>
+    <div class="side-actions">
+      <button id="addProject">＋ 新建项目</button>
+      <button id="importFolder">导入文件夹</button>
+      <button id="importFiles">添加论文</button>
+    </div>
+    <div class="section-label">我的项目</div>
+    <nav id="projects" aria-label="项目列表"></nav>
+    <div class="sidebar-bottom"><span>本地优先</span><span class="dot"></span><span>数据保存在本机</span></div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div class="crumb">全部项目 <span>/</span> <b id="crumbProject">—</b></div>
+      <div class="top-actions">
+        <input id="search" type="search" placeholder="搜索论文、关键词…" aria-label="搜索论文" />
+        <button class="icon-btn" id="settings" title="设置" aria-label="设置">⚙</button>
+      </div>
+    </header>
+    <section class="content">
+      <div class="welcome">
+        <div>
+          <div class="eyebrow">LIBRARY</div>
+          <h1 id="projectTitle">—</h1>
+          <p>从本地论文开始，建立可检索、可标注、可解释的阅读库。</p>
+        </div>
+        <button class="primary" id="addPaper">＋ 添加论文</button>
+      </div>
+      <div class="stats">
+        <div><b id="paperCount">0</b><span>篇论文</span></div>
+        <div><b>4</b><span>个分析维度</span></div>
+        <div><b id="storageLabel">本地</b><span>翻译与存储</span></div>
+      </div>
+      <div class="toolbar">
+        <div class="tabs" id="filterTabs">
+          <button class="active" data-filter="all">全部</button>
+          <button data-filter="recent">最近阅读</button>
+          <button data-filter="annotated">已标注</button>
+        </div>
+        <select id="sort" aria-label="排序方式">
+          <option value="recent">最近添加</option>
+          <option value="title">标题排序</option>
+        </select>
+      </div>
+      <div id="paperGrid" class="paper-grid"></div>
+      <div id="emptyState" class="empty-state hidden"></div>
+    </section>
+  </main>
+</div>
+
+<div id="reader" class="reader hidden">
+  <header class="reader-bar">
+    <button id="back">← 返回项目</button>
+    <div class="reader-title"><b id="readerTitle"></b><span id="readerMeta"></span></div>
+    <div class="reader-actions">
+      <button id="translate">翻译选中</button>
+      <button id="highlight">高亮</button>
+      <button id="underline">下划线</button>
+      <button id="exportNote" title="导出笔记与标注">导出</button>
+      <button id="closeReader" aria-label="关闭阅读器">×</button>
+    </div>
+  </header>
+  <div class="reader-body">
+    <section class="pdf-pane">
+      <div id="pdfToolbar">
+        <button id="prevPage" aria-label="上一页">‹</button>
+        <span id="pageNum">1 / 1</span>
+        <button id="nextPage" aria-label="下一页">›</button>
+        <button id="zoomOut" aria-label="缩小">−</button>
+        <span id="zoomVal">100%</span>
+        <button id="zoomIn" aria-label="放大">＋</button>
+        <button id="fitWidth" title="适应宽度">适应宽度</button>
+      </div>
+      <div id="pdfScroll" class="pdf-scroll">
+        <div id="pdfContainer">
+          <canvas id="pdfCanvas"></canvas>
+          <div id="textLayer" class="textLayer"></div>
+          <div id="annotationLayer" class="annotationLayer"></div>
+          <div id="selectionTooltip" class="selection-tooltip hidden">
+            <button data-action="translate">翻译</button>
+            <button data-action="highlight">高亮</button>
+            <button data-action="underline">下划线</button>
+          </div>
+        </div>
+        <div id="pdfMessage" class="pdf-message hidden"></div>
+      </div>
+    </section>
+    <div id="paneDivider" class="pane-divider" title="拖动调整宽度"></div>
+    <aside class="analysis">
+      <div class="analysis-head"><span>AI 论文分析</span><span class="badge" id="analysisBadge">待分析</span></div>
+      <div class="analysis-tabs">
+        <button class="active" data-tab="summary">结构化总结</button>
+        <button data-tab="notes">笔记</button>
+        <button data-tab="keywords">关键词</button>
+        <button data-tab="annotations">标注</button>
+        <button data-tab="chat">AI 对话</button>
+      </div>
+      <div id="analysisContent"></div>
+      <div class="analysis-foot">分析模板来自 <code>paper-code-reader</code>，可替换为本地模型或 OpenAI 兼容接口。</div>
+    </aside>
+  </div>
+</div>
+
+<div id="translateModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><h3>翻译</h3><button id="translateClose" class="modal-close">×</button></div>
+    <div id="translateBody" class="translate-body"></div>
+  </div>
+</div>
+
+<div id="confirmModal" class="modal hidden">
+  <div class="modal-card confirm-card">
+    <div class="modal-head"><h3 id="confirmTitle">确认操作</h3></div>
+    <p id="confirmMessage" class="modal-help"></p>
+    <div id="confirmInputWrap" class="hidden"><label><span id="confirmInputLabel">名称</span><input id="confirmInput" maxlength="80" /></label></div>
+    <p id="confirmError" class="form-error hidden"></p>
+    <div class="modal-actions">
+      <button id="confirmCancel">取消</button>
+      <button id="confirmOk" class="primary">确定</button>
+    </div>
+  </div>
+</div>
+
+<div id="settingsModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-head"><h3>API 设置</h3><button id="settingsClose" class="modal-close">×</button></div>
+    <p class="modal-help">配置只保存到本机 Electron 用户目录，不会写入项目源码。</p>
+    <label>API Key<input id="apiKeyInput" type="password" placeholder="sk-..." autocomplete="off" /></label>
+    <label>模型名称<input id="modelInput" placeholder="例如 gpt-4o-mini" /></label>
+    <label>API Base URL<input id="baseUrlInput" placeholder="https://api.openai.com/v1" /></label>
+    <label>翻译方式
+      <select id="translationProviderInput">
+        <option value="api">API 翻译（推荐）</option>
+        <option value="argos">本地 Argos 语言包</option>
+      </select>
+    </label>
+    <p id="settingsError" class="form-error hidden"></p>
+    <div class="modal-actions">
+      <button id="settingsCancel">取消</button>
+      <button id="settingsTest">测试连接</button>
+      <button id="settingsSave" class="primary">保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden" role="status"></div>
+
+<div id="projectMenu" class="popover hidden" role="menu">
+  <button data-act="rename">重命名</button>
+  <button data-act="delete" class="danger">删除项目</button>
+</div>
+
+<script type="module" src="renderer.js"></script>
+</body>
+</html>

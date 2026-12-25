@@ -1,0 +1,10 @@
+[
+  {
+    "id": "sample-paper",
+    "filename": "sample.pdf",
+    "path": "data/sample.pdf",
+    "title": "Paper Atlas Sample Paper",
+    "cnTitle": "Paper Atlas 示例论文",
+    "keywords": ["示例", "sample"]
+  }
+]
